@@ -1,0 +1,127 @@
+# Configuration de la borne AURA.
+# La clé API Gemini ne va PAS ici : mettez-la dans le fichier .env (voir .env.example).
+
+bank:
+  # EXEMPLE FICTIF : "Banque Exemple" n'existe pas. Remplacez par votre banque (docs/CONFIGURATION.md).
+  name: "Banque Exemple"
+  branch: ""                 # nom de l'agence, ex. "Agence Centre-ville" (vide = non affiché)
+  # Logo imprimé en haut du ticket et affiché dans les publicités, de préférence en noir et blanc
+  # (l'imprimante thermique n'imprime qu'en noir). Sans fichier, le ticket affiche le nom de la banque.
+  logo: "assets/logo.png"
+  # Base de connaissances de la banque (produits, services, contacts) lue par l'agent.
+  knowledge_file: "knowledge/example_bank.md"
+  # Informations propres à CETTE agence : horaires, adresse, GAB, parking...
+  # Ce qui n'est pas écrit ici, l'agent dira qu'il ne le sait pas.
+  # EXEMPLE : horaires et équipements fictifs, à remplacer par ceux de l'agence réelle.
+  info: |
+    Horaires d'ouverture : du lundi au vendredi, de 8h30 à 16h30, sans interruption.
+    Pendant le mois de Ramadan : du lundi au vendredi, de 9h00 à 15h00.
+    L'agence est fermée le samedi, le dimanche et les jours fériés.
+    Un GAB est disponible 24 h/24 et 7 j/7 à l'entrée de l'agence : retraits, consultation du solde,
+    paiement de factures.
+    L'agence est accessible aux personnes à mobilité réduite.
+
+gemini:
+  model: "gemini-3.8-live"
+  # Voix masculine pour Mr AURA. Autres voix : Puck, Orus, Fenrir, Kore (féminine)...
+  voice: "Charon"
+  # Silence (ms) avant que Gemini considère que le client a fini de parler.
+  silence_ms: 700
+  # Détection du début de parole par Gemini : low = ignore mieux les bruits (réglage de l'essai réussi
+  # sur le Pi) ; high = capte les voix faibles, mais prend un bruit de fond fort pour une phrase sans fin.
+  speech_sensitivity: "low"
+
+conversation:
+  max_duration_s: 600        # durée maximale d'une conversation
+  cooldown_s: 20             # après un "au revoir", délai avant d'accueillir à nouveau la personne encore présente
+  log_transcripts: true      # journalise ce que dit le client : à désactiver en production (données personnelles)
+
+display:
+  # Écran LCD 5 pouces HDMI IPS, 1024 x 600. Les vidéos sont préparées à cette taille.
+  size: [1024, 600]
+  player: "mpv"              # mpv (sur le Pi) | log (test sur PC, sans vidéo)
+  videos_dir: "videos"
+  idle_dir: "videos/veille"  # publicités : vidéos et/ou images (jpg, png), jouées en boucle
+  image_duration_s: 8        # durée d'affichage d'une image (flyer) dans la boucle de veille
+  idle_sound: false          # son des vidéos publicitaires
+  mpv_args: ["--hwdec=auto"]
+
+camera:
+  source: "rpicam"           # rpicam (caméra CSI Arducam) | opencv (caméra USB) | manual (touche Entrée)
+  index: 0
+  width: 640
+  height: 480
+  fps: 5
+  rpicam_args: []            # ex. ["--hflip", "--vflip"] si la caméra est montée à l'envers
+  model: "models/efficientdet_lite0.tflite"
+  min_score: 0.5
+  # Une personne est "devant la borne" si sa silhouette occupe au moins cette
+  # fraction de la hauteur de l'image. Augmenter pour ignorer les passants au loin.
+  min_height_ratio: 0.45
+  arrive_after_s: 1.5        # présence continue avant de lancer l'accueil
+  # Absence continue avant de revenir en veille. Pendant une conversation, la borne attend
+  # en plus que le client soit silencieux depuis ce délai (il peut s'écarter un peu en parlant).
+  leave_after_s: 15.0
+
+audio:
+  mic_device: null           # null = périphérique par défaut, sinon nom (ou partie du nom) ou numéro
+  speaker_device: null
+  # coupure : le micro est coupé pendant que l'IA parle (évite qu'elle s'entende).
+  # aucun   : le client peut interrompre l'IA (nécessite l'annulation d'écho PipeWire).
+  echo_mode: "coupure"
+  echo_tail_ms: 700          # micro coupé encore 0,7 s après la voix de l'IA (écho de la pièce)
+  # Filtre anti-bruit (désactivé par défaut) : le son du micro n'est transmis que quand il dépasse
+  # gate_ratio fois le bruit de fond mesuré (le reste du temps : silence pur). Mettre true pour un
+  # micro bruyant que l'IA n'entend pas ou qui ne s'arrête jamais (docs/TROUBLESHOOTING.md).
+  noise_gate: false
+  gate_ratio: 2.5            # baisser (ex. 2.0) si des débuts de phrase sont coupés, monter si le bruit passe
+  gate_hold_ms: 700          # le son reste transmis 0,7 s après la dernière syllabe
+
+tickets:
+  printer: "file"            # file (PNG dans tickets/) | usb | network
+  usb_vendor_id: 0x0416
+  usb_product_id: 0x5011
+  network_host: "192.168.1.50"
+  network_port: 9100
+  width_px: 576              # 576 pour papier 80 mm, 384 pour 58 mm
+  output_dir: "tickets"
+  font_latin: null           # null = recherche automatique
+  font_arabic: null
+  # Mots de bienvenue imprimés sur le ticket, dans la langue du client.
+  # En arabe, évitez les lettres latines (la police arabe peut ne pas les contenir).
+  welcome:
+    fr: "Bienvenue chez Banque Exemple"
+    en: "Welcome to Banque Exemple"
+    ar: "مرحبا بكم"
+
+# Services de l'agence vers lesquels l'agent oriente les clients.
+# Le code sert de préfixe au numéro de ticket (A001, A002...). Adaptez les guichets à votre agence.
+services:
+  - code: "A"
+    name: {fr: "Caisse", en: "Cashier", ar: "الصندوق"}
+    desk: "Guichets 1 à 3"
+    description: "Versements et retraits d'espèces, remise de chèques, paiement des factures au guichet, réception de transferts d'argent internationaux."
+  - code: "B"
+    name: {fr: "Service clientèle", en: "Customer service", ar: "خدمة الزبناء"}
+    desk: "Bureaux 4 et 5"
+    description: "Ouverture de compte et offres (Compte Jeune, Pack Étudiant, Pack Essentiel, Pack Senior), mise à jour du dossier, attestations, relevés, réclamations."
+  - code: "C"
+    name: {fr: "Crédits", en: "Loans", ar: "القروض"}
+    desk: "Bureau 6"
+    description: "Crédit immobilier, crédit auto, crédit à la consommation, financement des études."
+  - code: "D"
+    name: {fr: "Cartes et banque à distance", en: "Cards and online banking", ar: "البطاقات والخدمات البنكية عن بعد"}
+    desk: "Bureau 7"
+    description: "Carte perdue, volée ou bloquée, commande de carte, plafonds, activation et aide pour l'application et la banque en ligne."
+  - code: "E"
+    name: {fr: "Change et international", en: "Currency exchange and international", ar: "الصرف والعمليات الدولية"}
+    desk: "Guichet 8"
+    description: "Change de devises, comptes en devises et en dirhams convertibles, virements internationaux, Offre Diaspora."
+  - code: "F"
+    name: {fr: "Épargne et assurances", en: "Savings and insurance", ar: "الادخار والتأمين"}
+    desk: "Bureau 9"
+    description: "Compte d'épargne, épargne retraite, assurances."
+  - code: "G"
+    name: {fr: "Professionnels et entreprises", en: "Business banking", ar: "المهنيون والمقاولات"}
+    desk: "Bureau 10"
+    description: "Pack Pro, compte professionnel, financements professionnels, banque en ligne professionnelle."

@@ -1,0 +1,31 @@
+# Secrets: the Gemini API key must never be published.
+.env
+.env.*
+!.env.example
+*.key
+
+# Per-machine settings (microphone and speaker names, local tweaks)
+config.local.yaml
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Runtime output
+logs/
+tickets/
+camera_test.jpg
+gemini_test.wav
+*.wav
+
+# Downloaded models (install.sh and the scripts download them)
+models/
+
+# Videos and photos: generated or personal, never committed
+videos/
+*.mp4
+photo*.jpg
+photo*.png
+Photo*.png

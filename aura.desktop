@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=AURA
+Comment=Agent d'accueil virtuel
+Exec=__DIR__/run.sh
+Terminal=false
+X-GNOME-Autostart-enabled=true
